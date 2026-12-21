@@ -1,0 +1,13 @@
+filename,object_id,category,role,scenario,bbox_x,bbox_y,bbox_w,bbox_h
+sac_01_ref1.jpg,sac_01,sac_a_dos,ref,fond_uni,180,138,441,573
+sac_01_q1_lumiere_jaune.jpg,sac_01,sac_a_dos,query,lumiere_jaune,180,140,441,565
+sac_01_q2_angle_diff.jpg,sac_01,sac_a_dos,query,angle_diff,200,145,437,561
+sac_01_q3_flou.jpg,sac_01,sac_a_dos,query,flou,181,138,439,573
+sac_01_q4_sombre.jpg,sac_01,sac_a_dos,query,sombre,180,138,441,567
+sac_01_q5_recadre.jpg,sac_01,sac_a_dos,query,recadre,132,98,501,624
+bouteille_01_ref1.jpg,bouteille_01,bouteille,ref,fond_uni,294,117,212,604
+bouteille_01_q1_lumiere_jaune.jpg,bouteille_01,bouteille,query,lumiere_jaune,294,117,212,604
+bouteille_01_q2_angle_diff.jpg,bouteille_01,bouteille,query,angle_diff,270,138,291,558
+bouteille_01_q3_flou.jpg,bouteille_01,bouteille,query,flou,295,117,212,605
+bouteille_01_q4_sombre.jpg,bouteille_01,bouteille,query,sombre,294,117,212,604
+bouteille_01_q5_recadre.jpg,bouteille_01,bouteille,query,recadre,262,76,240,664

@@ -1,0 +1,19 @@
+# Python / venv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# Local runtime DB & generated uploads/debug
+backend/lost_found.db
+backend/uploads/
+backend/debug/
+backend/masks/
+
+# Held-out raw photos if placed locally
+evaluation/heldout_photos/

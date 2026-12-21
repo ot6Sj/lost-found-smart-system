@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg-app: #faf6ef;
+  --surface-app: #fffdf9;
+  --kraft-app: #e7d9c3;
+  --border-app: #d9cbb6;
+  --text-app: #1f1b16;
+  --muted-app: #5e554a;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-app: #1c1814;
+  --surface-app: #26211c;
+  --kraft-app: #352e26;
+  --border-app: #443b31;
+  --text-app: #f5efe4;
+  --muted-app: #c1b6a6;
+}
+
+body {
+  font-family: Figtree, system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-app);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+h1, h2, h3, h4 {
+  font-family: Fraunces, Georgia, serif;
+}
+
+.font-hand {
+  font-family: Caveat, cursive;
+}
+
+/* Tactile Polaroid & paper cutout treatments */
+.polaroid {
+  background-color: #fffdf9;
+  border: 1px solid #d9cbb6;
+  padding: 10px 10px 14px 10px;
+  box-shadow: 0 2px 6px rgba(31, 27, 22, 0.06);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+html.dark .polaroid {
+  background-color: #2b251f;
+  border-color: #443b31;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.polaroid:hover {
+  transform: rotate(0deg) translateY(-3px) !important;
+  box-shadow: 0 8px 18px rgba(31, 27, 22, 0.12);
+}
+
+/* Rubber stamp status label */
+.rubber-stamp {
+  display: inline-block;
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-width: 2px;
+  border-style: solid;
+  padding: 2px 8px;
+  border-radius: 3px;
+  transform: rotate(-2deg);
+  opacity: 0.92;
+}
+
+/* Paper cutout lift effect */
+.paper-cutout {
+  filter: drop-shadow(0 6px 10px rgba(31, 27, 22, 0.22));
+  transition: transform 260ms ease, filter 260ms ease;
+}
+
+/* Corkboard subtle red string draw animation (~600ms) */
+@keyframes draw-string {
+  from { stroke-dashoffset: 1000; }
+  to { stroke-dashoffset: 0; }
+}
+.cork-string {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 0;
+  animation: draw-string 600ms ease-out both;
+}
+
+/* Consistent flat card & control helpers */
+.ui-card {
+  border-radius: 8px;
+  border-width: 1px;
+}
+.ui-ctrl {
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .polaroid {
+    transform: none !important;
+  }
+  .rubber-stamp {
+    transform: none !important;
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.95; }
+}
+.skeleton {
+  animation: pulse-soft 1.4s ease-in-out infinite;
+}
