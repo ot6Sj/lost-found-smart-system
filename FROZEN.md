@@ -1,6 +1,7 @@
 # Frozen Vision & Scoring Parameters (Pre-Held-Out Lock)
 
-- **Freeze timestamp**: `2026-12-21T01:05:00Z` (no git repository initialized in workspace)
+- **Freeze tag & commit**: `frozen-heldout-v1` (`34b87a7751a2838fc8900d4f10714ce82996a09b`)
+- **Freeze timestamp**: `2026-12-21T01:05:00Z`
 - **Calibration set**: 12 object pairs (24 photos) in `C:\Users\ot6j\Pictures\test`
 
 ## 1. Preprocessing & Quality
