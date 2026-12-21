@@ -18,6 +18,7 @@ import csv
 import json
 import math
 from pathlib import Path
+import subprocess
 import sys
 import cv2
 
@@ -37,6 +38,25 @@ from vision.matching import (
     shape_similarity,
 )
 from vision.pipeline import analyze_image
+
+
+def verify_freeze(tag: str = "frozen-heldout-v1") -> tuple[str, str]:
+    """Verify HEAD and abort if backend/vision or backend/app differs from the freeze tag."""
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    diff_res = subprocess.run(
+        ["git", "diff", "--quiet", tag, "--", "backend/vision", "backend/app"],
+        cwd=ROOT,
+    )
+    dirty_res = subprocess.check_output(
+        ["git", "status", "--porcelain", "--", "backend/vision", "backend/app"],
+        cwd=ROOT,
+        text=True,
+    ).strip()
+    if diff_res.returncode != 0 or dirty_res:
+        raise RuntimeError(f"CODE CHANGED SINCE FREEZE ({tag}): HEAD={head}")
+    msg = f"Commit check: HEAD={head} | matches {tag} (backend/vision, backend/app clean)"
+    print(msg)
+    return head, msg
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -117,7 +137,15 @@ def run_auto_only(rows: list[dict], photos_dir: Path) -> None:
         print("No photos require a tap.")
 
 
-def run_evaluation(rows: list[dict], photos_dir: Path, taps: dict[str, tuple[float, float]], out_txt: Path, out_json: Path) -> None:
+def run_evaluation(
+    rows: list[dict],
+    photos_dir: Path,
+    taps: dict[str, tuple[float, float]],
+    out_txt: Path,
+    out_json: Path,
+    git_head: str,
+    commit_check_line: str,
+) -> None:
     if out_txt.exists() or out_json.exists():
         raise FileExistsError(
             f"Refusing to overwrite existing held-out results ({out_txt.name} / {out_json.name}). "
@@ -126,7 +154,7 @@ def run_evaluation(rows: list[dict], photos_dir: Path, taps: dict[str, tuple[flo
 
     gallery_by_obj: dict[str, list[dict]] = defaultdict(list)
     queries: list[dict] = []
-    auto_ok = tap_ok = 0
+    auto_ok = tap_ok = needs_tap_count = 0
 
     for r in rows:
         p = photos_dir / r["photo"]
@@ -140,11 +168,13 @@ def run_evaluation(rows: list[dict], photos_dir: Path, taps: dict[str, tuple[flo
         if loc.get("status") == "OK":
             auto_ok += 1
             tap_ok += 1
-        elif r["photo"] in taps:
-            rx, ry = taps[r["photo"]]
-            res = analyze_image(img, method="AUTO", click=(int(round(rx * w)), int(round(ry * h))))
-            if res["localization"].get("status") == "OK":
-                tap_ok += 1
+        else:
+            needs_tap_count += 1
+            if r["photo"] in taps:
+                rx, ry = taps[r["photo"]]
+                res = analyze_image(img, method="AUTO", click=(int(round(rx * w)), int(round(ry * h))))
+                if res["localization"].get("status") == "OK":
+                    tap_ok += 1
 
         entry = {"photo": r["photo"], "oid": r["object_id"], "category": r["category"], "session": r["session"], "res": res}
         if r["session"].strip().lower() == "query":
@@ -152,8 +182,12 @@ def run_evaluation(rows: list[dict], photos_dir: Path, taps: dict[str, tuple[flo
         else:
             gallery_by_obj[r["object_id"]].append(entry)
 
-    lines: list[str] = []
-    lines.append(f"Localization: {auto_ok}/{len(rows)} automatic; {tap_ok}/{len(rows)} with tap.")
+    lines: list[str] = [commit_check_line]
+    needs_tap_rate = needs_tap_count / len(rows)
+    lines.append(
+        f"Localization: {auto_ok}/{len(rows)} automatic; {tap_ok}/{len(rows)} with tap; "
+        f"NEEDS_TAP rate = {needs_tap_count}/{len(rows)} ({needs_tap_rate:.1%})."
+    )
 
     r1_total = 0
     mrr_sum = 0.0
@@ -240,6 +274,11 @@ def run_evaluation(rows: list[dict], photos_dir: Path, taps: dict[str, tuple[flo
     out_json.write_text(
         json.dumps(
             {
+                "git_head": git_head,
+                "freeze_tag": "frozen-heldout-v1",
+                "freeze_verified": True,
+                "needs_tap_count": needs_tap_count,
+                "needs_tap_rate": round(needs_tap_rate, 4),
                 "n_queries": n_q,
                 "r1": r1_total,
                 "ci_95": [round(lo, 4), round(hi, 4)],
@@ -264,6 +303,7 @@ def main() -> None:
     parser.add_argument("--auto-only", action="store_true", help="Check AUTO localization only (prints NEEDS_TAP, no scores).")
     args = parser.parse_args()
 
+    git_head, commit_check_line = verify_freeze("frozen-heldout-v1")
     rows = load_ground_truth(args.gt)
     if args.auto_only:
         run_auto_only(rows, args.photos_dir)
@@ -271,7 +311,7 @@ def main() -> None:
         taps = load_taps(args.taps)
         out_txt = Path(__file__).parent / "heldout_results.txt"
         out_json = Path(__file__).parent / "heldout_results.json"
-        run_evaluation(rows, args.photos_dir, taps, out_txt, out_json)
+        run_evaluation(rows, args.photos_dir, taps, out_txt, out_json, git_head, commit_check_line)
 
 
 if __name__ == "__main__":

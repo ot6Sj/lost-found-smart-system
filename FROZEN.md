@@ -59,3 +59,7 @@
   - `papiers`: `portefeuille`, `carte_etudiant`, `papiers`
   - `contenant`: `bouteille`, `gourde`
   - Separate singletons: `cles`, `chargeur`, `souris`, `ordinateur`, `ecouteurs`, `lunettes`, `montre`, `briquet`
+
+## 5. Pre-Registered Held-Out Protocol & Claim
+- **Primary metric**: Category-filtered object-level Recall@1 over all held-out queries, reported with its 95% Wilson CI against the chance level (`mean(1 / gallery_size)`), alongside MRR, mean gallery size, per-category rows, look-alike margins, `NEEDS_TAP` rate, and the `frozen-heldout-v1` commit verification.
+- **No post-hoc tuning on held-out**: If the held-out numbers are low, they are reported as-is without modifying parameters or re-running on the same set. Any subsequent fix is treated as `v2` and requires a fresh held-out photo set.
