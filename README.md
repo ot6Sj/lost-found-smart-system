@@ -26,16 +26,27 @@ Deux exemplaires du même emballage peuvent présenter exactement le même motif
 
 ## Démarrage local
 
-Utilisez deux terminaux PowerShell à la racine du dépôt. Prévoyez Python, Node.js et npm.
+Utilisez deux terminaux PowerShell à la racine du dépôt. La configuration testée utilise **Python 3.12 64 bits**, Node.js et npm.
 
 ### API FastAPI
 
+**Première installation** — Depuis la racine du dépôt, créez l’environnement une seule fois. Si Python 3.12 ne figure pas dans `py -0p`, remplacez `py -3.12` par le chemin complet de son exécutable.
+
+```powershell
+if (-not (Test-Path .\backend\.venv)) {
+    py -3.12 -m venv .\backend\.venv
+}
+.\backend\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+```
+
+**Lancement de l’API** — À chaque démarrage, depuis la racine du dépôt, utilisez directement le Python de l’environnement existant.
+
 ```powershell
 Set-Location backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
+
+Si l’import de `ArgsKwargs` échoue, vérifiez la version avec `.\.venv\Scripts\python.exe --version` depuis `backend`. Un fichier `_pydantic_core.cp312-win_amd64.pyd` nécessite Python 3.12. Pour changer de version, arrêtez l’API et créez un environnement séparé afin de ne pas mélanger les extensions compilées.
 
 L’API initialise SQLite au premier démarrage. Consultez [la documentation interactive](http://127.0.0.1:8000/docs) ou [l’état du service](http://127.0.0.1:8000/health).
 
