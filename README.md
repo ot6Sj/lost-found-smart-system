@@ -1,76 +1,82 @@
-# Lost & Found Smart System — v2 (« Vision d’abord »)
+# Lost & Found Smart System
 
-Application complète de recherche d’objets perdus et trouvés centrée sur la **vision par ordinateur explicable** : localisation par masque, extraction de caractéristiques sur le masque, appariement géométrique **ORB + RANSAC**, et page **Vision Lab** permettant de visualiser chaque étape du pipeline.
+Une photo suffit pour lancer une recherche parmi les objets trouvés sur le campus. L’application classe les annonces et montre les indices qui rapprochent deux images. La personne qui restitue l’objet peut ensuite demander au propriétaire un détail connu de lui seul.
 
-## Architecture
+**[Voir la démo en 1 min 10](https://github.com/ot6Sj/lost-found-smart-system/raw/refs/heads/main/Presentation/Lost%20and%20Found%20-%20Demo%20FR.mp4)** · [Diapositives en PDF](Presentation/Lost%20and%20Found%20-%20Diapositives.pdf) · [PowerPoint avec les deux vidéos](https://github.com/ot6Sj/lost-found-smart-system/raw/refs/heads/main/Presentation/Lost%20and%20Found%20-%20Soutenance%20avec%20demo.pptx) · [Rapport de projet](Rapport/Lost%20and%20Found%20-%20Rapport%20de%20projet.pdf)
 
-```
-lost_found/
-├── backend/
-│   ├── app/                  # API FastAPI (auth JWT, objects, images, matches, claims, lab)
-│   ├── vision/               # Paquet autonome (OpenCV, NumPy, scikit-learn)
-│   │   ├── quality.py        # Flou (Laplacien), luminosité, résolution
-│   │   ├── preprocessing.py  # Resize 800px, balance gray-world, flous, CLAHE
-│   │   ├── localization/     # Otsu, Canny, GrabCut, K-means, Watershed, Manuel, Auto
-│   │   ├── features/         # Histogramme HSV (39 cases), Lab, palette K-means, Hu, ORB, dHash
-│   │   ├── matching/         # Similarités, filtres, ORB+RANSAC, pondération dynamique
-│   │   ├── debug.py          # Images PNG base64 de chaque étape + lignes d'appariement
-│   │   └── pipeline.py       # Points d'entrée analyze_image / segment_with_debug / compare_with_debug
-│   ├── tests/test_vision.py  # Tests unitaires sur images synthétiques
-│   └── requirements.txt
-├── frontend/                 # React + Vite + Tailwind CSS
-│   └── src/
-│       ├── pages/VisionLab.jsx
-│       ├── pages/DeclarePage.jsx
-│       ├── pages/ObjectsPage.jsx
-│       └── components/       # StepStrip, ScoreRing, PaletteBar
-└── evaluation/
-    ├── evaluate.py           # Comparatif des segmentations (IoU) + étude d'ablation (6 lignes)
-    └── ground_truth.csv      # Gabarit de vérité terrain
-```
+[![Comparaison de deux boîtes ONDE sur des fonds différents. L’interface relie les détails du motif imprimé et affiche les scores de couleur, de forme et de détails.](Video%20-%20Assets/Apercu.jpg)](Presentation/Lost%20and%20Found%20-%20Demo%20FR.mp4)
 
-## Démarrage rapide
+## Reproduire la démonstration
 
-### 1. Backend FastAPI
+1. Démarrez l’application en suivant les instructions ci-dessous. Ouvrez **Workbench** pour accéder à **L’Établi (Vision Lab)**.
+2. Chargez [ONDE-perdu.png](Video%20-%20Assets/ONDE-perdu.png) dans **Photo A**. Gardez le mode **AUTO** et la balance des blancs activée. Comparez l’histogramme de la photo entière à celui de la découpe.
+3. Chargez [ONDE-trouve.jpg](Video%20-%20Assets/ONDE-trouve.jpg) dans **Photo B** et cliquez sur **Comparer A ↔ B**.
+
+Sur cette paire de démonstration, OpenCV retient **55 correspondances réparties sur 25 zones**. L’interface trace jusqu’à 12 liens pour garder le dessin lisible. Toutes les zones participent au calcul.
+
+| Indice | Similarité | Poids dans le score visuel |
+| --- | ---: | ---: |
+| Couleur | 80,29 % | 45 % |
+| Forme | 95,68 % | 20 % |
+| Détails locaux | 100 % | 35 % |
+
+Le score visuel atteint **90,27 %**. Il compte pour 80 % du résultat final. Le lieu et la date comptent chacun pour 10 % et prennent la valeur neutre de 50 % dans l’Établi. On obtient donc **82,21 %** de similarité globale.
+
+Deux exemplaires du même emballage peuvent présenter exactement le même motif. Le score aide à choisir les annonces à vérifier. Il ne prouve pas la propriété de l’objet.
+
+## Démarrage local
+
+Utilisez deux terminaux PowerShell à la racine du dépôt. Prévoyez Python, Node.js et npm.
+
+### API FastAPI
 
 ```powershell
-cd backend
+Set-Location backend
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-Documentation interactive OpenAPI : `http://127.0.0.1:8000/docs`
+L’API initialise SQLite au premier démarrage. Consultez [la documentation interactive](http://127.0.0.1:8000/docs) ou [l’état du service](http://127.0.0.1:8000/health).
 
-### 2. Frontend React (Vision Lab)
+La clé JWT fournie sert au développement local. Avant tout déploiement, définissez une valeur aléatoire privée pour `SECRET_KEY` dans `backend/.env`. Git ignore ce fichier, la base de données et les images importées dans `backend/storage/`.
+
+### Interface React
 
 ```powershell
-cd frontend
-npm install
+Set-Location frontend
+npm ci
 npm run dev
 ```
 
-Ouvrir `http://localhost:5173`.
+Ouvrez [localhost:5173](http://localhost:5173). Vite transmet les requêtes de l’interface à l’API sur le port 8000.
 
-### 3. Tests unitaires vision
+## Fonctionnement
+
+- **Localisation** · Le système cherche le contour de l’objet et crée un masque pour limiter l’influence du décor. Si la localisation échoue, il demande un clic sur l’objet.
+- **Description** · L’analyse combine un histogramme HSV, les couleurs en espace Lab, les propriétés du contour et les points caractéristiques ORB. SIFT prend le relais si une image contient trop peu de points ORB.
+- **Comparaison** · RANSAC vérifie la cohérence géométrique des correspondances. Le classement des annonces tient aussi compte de la catégorie, du lieu et de la date.
+
+Le code de vision se trouve dans [backend/vision](backend/vision), l’API dans [backend/app](backend/app) et l’interface dans [frontend/src](frontend/src).
+
+## Tests et évaluation
+
+Exécutez ces commandes depuis la racine du dépôt après l’installation.
 
 ```powershell
-cd backend
-pytest tests/test_vision.py -v
+Push-Location backend
+.\.venv\Scripts\python.exe -m pytest -q
+Pop-Location
+npm --prefix frontend run build
+.\backend\.venv\Scripts\python.exe evaluation/evaluate.py --csv evaluation/ground_truth.csv --images evaluation/dataset
 ```
 
-### 4. Évaluation scientifique
+Le [jeu d’exemple](evaluation/dataset) contient 12 images synthétiques de deux objets. Il permet de vérifier le fonctionnement des scripts. La paire ONDE sert uniquement à la démonstration.
 
-Remplir `evaluation/dataset/` et `evaluation/ground_truth.csv`, puis lancer :
+Les 24 photos de calibration et les photos du test indépendant restent hors du dépôt. Le script de calibration accepte un dossier local via `--photos-dir`. Le [protocole préenregistré](FROZEN.md) définit les mesures du test indépendant. Avant toute évaluation, [eval_heldout.py](evaluation/eval_heldout.py) vérifie que `backend/vision` et `backend/app` correspondent au tag [frozen-heldout-v1](https://github.com/ot6Sj/lost-found-smart-system/tree/frozen-heldout-v1).
 
-```powershell
-python evaluation/evaluate.py --csv evaluation/ground_truth.csv --images evaluation/dataset
-```
+## Supports de soutenance
 
-## Scénario de soutenance (2 minutes)
+Le [PowerPoint](Presentation/Lost%20and%20Found%20-%20Soutenance%20avec%20demo.pptx) contient 11 diapositives. Téléchargez-le pour lire le film d’introduction à la diapositive 3 et la démonstration à la diapositive 10. La voix française du film a été générée avec ElevenLabs (Hugo).
 
-1. Ouvrir l’onglet **Vision Lab** et déposer la photo d’un objet.
-2. Parcourir le bandeau d’étapes (gris, saturation, flou gaussien vs médian, Otsu, morphologie, contour, découpe, ORB). Basculer entre **Otsu** et **GrabCut** et lire l’**IoU** si une boîte `GT` est saisie.
-3. Déposer une seconde photo de l’objet et cliquer sur **Comparer A ↔ B** pour afficher les inliers RANSAC (vert), rejetés (rouge) et le contour projeté par homographie.
-4. Présenter le score décomposé (**Couleur / Forme / Détails ORB**) et rappeler la limite : *ressemblance visuelle, pas une certitude*.
+La [démonstration MP4](Presentation/Lost%20and%20Found%20-%20Demo%20FR.mp4) est silencieuse pour permettre un commentaire en direct. Pour répéter, ouvrez le [prompteur](Presentation/Prompteur%20FR.html) dans un navigateur depuis le dossier local `Presentation`, à côté du MP4. Le [texte minuté au format SRT](Presentation/Narration%20-%20Demo%20FR.srt) est également disponible.

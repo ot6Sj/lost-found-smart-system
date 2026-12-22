@@ -1,5 +1,37 @@
 import { useState } from "react";
 
+// Match the source-image grid used by match_orb_ransac.
+const CELL_SIZE = 16;
+const MAX_LINKS = 12;
+
+function representativeLinks(lines) {
+  const byCell = new Map();
+  for (const line of lines) {
+    if (!line.inlier) continue;
+    const cell = `${Math.floor(line.ax / CELL_SIZE)},${Math.floor(line.ay / CELL_SIZE)}`;
+    const best = byCell.get(cell);
+    if (!best || line.distance < best.distance) byCell.set(cell, line);
+  }
+
+  return [...byCell.values()];
+}
+
+function sampleLinks(links) {
+  if (links.length <= MAX_LINKS) return links;
+
+  // Different cells can still produce nearly coincident strings.
+  const midpoint = (line) => (line.ay + line.by) / 2;
+  const spaced = [];
+  for (const link of links.sort((a, b) => midpoint(a) - midpoint(b))) {
+    if (!spaced.length || midpoint(link) - midpoint(spaced.at(-1)) >= 5) {
+      spaced.push(link);
+    }
+  }
+  if (spaced.length <= MAX_LINKS) return spaced;
+  const step = (spaced.length - 1) / (MAX_LINKS - 1);
+  return Array.from({ length: MAX_LINKS }, (_, i) => spaced[Math.round(i * step)]);
+}
+
 /**
  * Detective Corkboard visualization for ORB + RANSAC matches.
  * Two photos are pinned side by side on warm kraft board, connected by
@@ -18,13 +50,14 @@ export default function MatchLines({ overlay, fallbackImage }) {
   }
 
   const { img_a, img_b, size_a, size_b, lines, n_distinct_areas } = overlay;
-  const inliers = lines.filter((l) => l.inlier);
-  const distinctCount = n_distinct_areas !== undefined ? n_distinct_areas : inliers.length;
+  const representatives = representativeLinks(lines);
+  const distinctCount = n_distinct_areas ?? representatives.length;
+  const links = sampleLinks(representatives);
   const gap = 48;
   const pad = 28;
   const totalW = pad * 2 + size_a.w + gap + size_b.w;
   const totalH = pad * 2 + Math.max(size_a.h, size_b.h);
-  const hovered = hoveredIdx !== null ? inliers[hoveredIdx] : null;
+  const hovered = hoveredIdx !== null ? links[hoveredIdx] : null;
 
   return (
     <div className="ui-card bg-kraft/75 dark:bg-kraft-dark border border-kraft-line dark:border-[#443b31] overflow-hidden">
@@ -38,7 +71,7 @@ export default function MatchLines({ overlay, fallbackImage }) {
           </span>
         </div>
         <span className="text-[11px] text-ink/65 dark:text-ink-dark/65">
-          Seuls les liens géométriquement cohérents sont affichés (RANSAC 4 DDL)
+          {links.length > 0 && `${links.length} liens affichés · `}RANSAC à 4 degrés de liberté
         </span>
       </div>
 
@@ -47,7 +80,7 @@ export default function MatchLines({ overlay, fallbackImage }) {
           viewBox={`0 0 ${totalW} ${totalH}`}
           className="w-full h-auto block"
           role="img"
-          aria-label={`${inliers.length} matching details connected by red strings between the two photos`}
+          aria-label={`${links.length} liens affichés pour ${distinctCount} zones alignées entre les deux photos`}
         >
           {/* Left photo with subtle paper frame */}
           <rect
@@ -77,7 +110,7 @@ export default function MatchLines({ overlay, fallbackImage }) {
           <circle cx={pad + size_a.w + gap + size_b.w / 2} cy={pad - 4} r="7" fill="#B4472A" stroke="#FFFDF9" strokeWidth="2" />
 
           {/* Red strings connecting inliers only */}
-          {inliers.map((line, idx) => {
+          {links.map((line, idx) => {
             const isHovered = hoveredIdx === idx;
             const x1 = pad + line.ax;
             const y1 = pad + line.ay;
@@ -113,7 +146,7 @@ export default function MatchLines({ overlay, fallbackImage }) {
 
         {hovered && (
           <div className="mt-2 text-xs text-ink/75 dark:text-ink-dark/75 font-mono">
-            Pinned detail #{hoveredIdx + 1} · Hamming distance {hovered.distance}
+            Lien nº {hoveredIdx + 1} · Distance entre descripteurs {hovered.distance}
           </div>
         )}
       </div>

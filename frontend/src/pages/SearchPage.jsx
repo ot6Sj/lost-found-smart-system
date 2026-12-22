@@ -217,11 +217,7 @@ export default function SearchPage({ onOpenObject }) {
 
                     <div className="space-y-2 px-1">
                       <ScoreRing
-                        percent={r.scores.score_percent}
-                        colorScore={r.scores.score_color}
-                        shapeScore={r.scores.score_shape}
-                        orbScore={r.scores.score_orb}
-                        orbUsed={r.scores.orb_used}
+                        scores={r.scores}
                         inliers={r.n_inliers}
                       />
                       <div className="font-hand text-lg text-ink/75 dark:text-ink-dark/75 leading-tight">

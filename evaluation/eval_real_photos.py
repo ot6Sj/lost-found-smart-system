@@ -1,4 +1,4 @@
-"""Calibration evaluation on C:/Users/ot6j/Pictures/test (12 calibration pairs).
+"""Calibration evaluation on a local directory of 12 photo pairs.
 
 Runs:
 1. Localization check: AUTO -> tap -> fallback drawn box for glasses1.jpeg.
@@ -9,6 +9,7 @@ Runs:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import math
 from pathlib import Path
@@ -192,9 +193,16 @@ def run_ablation(files: list[Path], taps: dict[str, tuple[float, float]]) -> Non
 
 
 def main():
-    photos_dir = Path(r"C:\Users\ot6j\Pictures\test")
+    parser = argparse.ArgumentParser(description="Evaluate the local calibration pairs.")
+    parser.add_argument(
+        "--photos-dir", type=Path, default=Path.home() / "Pictures" / "test",
+        help="Folder containing the calibration JPEGs (default: %(default)s)",
+    )
+    photos_dir = parser.parse_args().photos_dir
     taps = load_taps(Path(__file__).parent / "real_taps.csv")
     files = sorted(photos_dir.glob("*.jpeg"))
+    if not files:
+        parser.error(f"No .jpeg files found in {photos_dir}. Use --photos-dir to select a folder.")
 
     analyzed = []
     auto_ok = 0

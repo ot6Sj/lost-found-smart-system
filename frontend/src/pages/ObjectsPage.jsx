@@ -144,10 +144,7 @@ export default function ObjectsPage({ onOpenObject }) {
                   className="bg-paper dark:bg-paper-dark border border-kraft-line dark:border-[#443b31] ui-card p-3 space-y-2"
                 >
                   <ScoreRing
-                    percent={m.score_percent}
-                    colorScore={m.score_color}
-                    shapeScore={m.score_shape}
-                    orbScore={m.score_orb}
+                    scores={m}
                     inliers={m.score_inliers}
                   />
                   {m.debug_image_url && (

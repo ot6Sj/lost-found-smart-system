@@ -1,23 +1,38 @@
 import { useState } from "react";
 import { HelpCircle } from "lucide-react";
 
+const percentage = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 2 });
+
 /**
  * Sentence-first resemblance note (French).
  * Percentage stays available in small print with "ressemblance visuelle, pas une certitude".
  */
 export default function ScoreRing({
-  percent,
-  colorScore,
-  shapeScore,
-  orbScore,
-  orbUsed = true,
+  scores,
   inliers = 0,
   distinctAreas,
-  summary = "",
   showBreakdown = false,
+  contextNote,
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const {
+    score_percent: percent,
+    score_color: colorScore,
+    score_shape: shapeScore,
+    score_orb: orbScore,
+    orb_used: orbUsed = true,
+    weights_used: weights,
+    summary,
+  } = scores;
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  const components = [
+    { label: "Couleurs", val: colorScore, weight: weights?.color },
+    { label: "Forme", val: shapeScore, weight: weights?.shape },
+    { label: "Détails locaux", val: orbUsed ? orbScore : null, weight: weights?.orb },
+  ];
+  if (weights?.cnn != null) {
+    components.push({ label: "CNN", val: scores.score_cnn, weight: weights.cnn });
+  }
 
   const headline =
     value >= 75
@@ -33,20 +48,21 @@ export default function ScoreRing({
       ? { text: "À vérifier", cls: "text-terracotta border-terracotta" }
       : { text: "Possible", cls: "text-mustard border-mustard" };
 
-  const areas = distinctAreas !== undefined ? distinctAreas : inliers;
   const notes = [];
   if (colorScore !== undefined && colorScore !== null) {
     if (colorScore >= 0.72) notes.push("Couleurs très proches");
     else if (colorScore >= 0.5) notes.push("Couleurs assez proches");
-    else notes.push("Couleurs différentes");
+    else notes.push("Couleurs différentes sur les photos");
   }
   if (shapeScore !== undefined && shapeScore !== null) {
     if (shapeScore >= 0.72) notes.push("Même forme générale");
     else if (shapeScore >= 0.5) notes.push("Forme comparable");
     else notes.push("Contour différent");
   }
-  if (orbUsed && areas > 0) {
-    notes.push(`${areas} zone${areas > 1 ? "s" : ""} distincte${areas > 1 ? "s" : ""} alignée${areas > 1 ? "s" : ""}`);
+  if (orbUsed && distinctAreas > 0) {
+    notes.push(distinctAreas === 1 ? "1 zone distincte alignée" : `${distinctAreas} zones distinctes alignées`);
+  } else if (orbUsed && distinctAreas == null && inliers > 0) {
+    notes.push(inliers === 1 ? "1 point aligné" : `${inliers} points alignés`);
   } else if (orbUsed) {
     notes.push("Peu de détails alignés");
   } else if (colorScore !== undefined) {
@@ -78,6 +94,7 @@ export default function ScoreRing({
         {showBreakdown && (
           <button
             type="button"
+            aria-expanded={infoOpen}
             onClick={() => setInfoOpen((v) => !v)}
             className="inline-flex items-center gap-1 text-terracotta hover:underline font-medium"
           >
@@ -89,19 +106,33 @@ export default function ScoreRing({
 
       {infoOpen && (
         <div className="p-3.5 ui-card bg-kraft/50 dark:bg-kraft-dark border border-kraft-line dark:border-[#443b31] text-xs leading-relaxed text-ink/85 dark:text-ink-dark/85">
-          Nous découpons d&apos;abord l&apos;objet du fond pour ignorer le décor. Nous comparons ensuite ses{" "}
-          <strong>couleurs</strong> (35 %), sa <strong>forme</strong> (20 %) et ses <strong>détails locaux</strong>{" "}
-          (35 %, zones distinctes alignées par RANSAC 4 DDL), avec un léger poids pour le lieu et la date. Si l&apos;objet est uni, le score s&apos;appuie sur la couleur et la forme.
+          {weights && (
+            <p>
+              <strong>Poids dans le score visuel</strong> ·{" "}
+              {components.map(({ label, weight }) => `${label} ${percentage.format(weight)}`).join(" · ")}
+            </p>
+          )}
+          <p>Les détails locaux dépendent du nombre de zones distinctes alignées par RANSAC.</p>
+          <p>Le score final combine la ressemblance visuelle, le lieu et la date. {contextNote}</p>
+          <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono">
+            {[
+              ["Visuel", scores.score_visual],
+              ["Lieu", scores.score_location],
+              ["Date", scores.score_date],
+              ["Score final", scores.score_total],
+            ].map(([label, score]) => score != null && (
+              <div key={label} className="flex gap-1">
+                <dt>{label}</dt>
+                <dd className="font-bold">{percentage.format(score)}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
 
       {showBreakdown && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          {[
-            { label: "Couleurs", val: colorScore },
-            { label: "Forme", val: shapeScore },
-            { label: "Détails locaux", val: orbUsed ? orbScore : null },
-          ].map((row) => {
+          {components.map((row) => {
             const pct = row.val !== null && row.val !== undefined ? Math.round(row.val * 100) : null;
             return (
               <div
@@ -111,14 +142,14 @@ export default function ScoreRing({
                 <div className="flex justify-between text-[11px] font-medium">
                   <span className="text-ink/80 dark:text-ink-dark/80">{row.label}</span>
                   <span className="font-mono text-ink/60 dark:text-ink-dark/60">
-                    {pct !== null ? `${pct}%` : "Uni"}
+                    {pct !== null ? percentage.format(row.val) : "Uni"}
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-kraft dark:bg-[#443b31] overflow-hidden">
                   {pct !== null && (
                     <div
                       className="h-full bg-forest rounded-full transition-all duration-200"
-                      style={{ width: `${Math.max(4, pct)}%` }}
+                      style={{ width: `${pct}%` }}
                     />
                   )}
                 </div>

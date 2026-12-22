@@ -81,6 +81,7 @@ export default function VisionLab() {
       const data = await labCompare(fd);
       setCmpResult(data);
     } catch (err) {
+      setCmpResult(null);
       setError(err.message);
     } finally {
       setLoadingCmp(false);
@@ -110,12 +111,14 @@ export default function VisionLab() {
             <span className="truncate max-w-[140px]">{fileA ? fileA.name : "Photo A"}</span>
             <input
               type="file"
+                disabled={loadingCmp}
               accept="image/*"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) {
                   setFileA(f);
+                  setCmpResult(null);
                   setClickPoint(null);
                   runSegmentation(f, method, null);
                 }
@@ -128,9 +131,13 @@ export default function VisionLab() {
             <span className="truncate max-w-[140px]">{fileB ? fileB.name : "Photo B (comparer)"}</span>
             <input
               type="file"
+                disabled={loadingCmp}
               accept="image/*"
               className="hidden"
-              onChange={(e) => setFileB(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                setFileB(e.target.files?.[0] || null);
+                setCmpResult(null);
+              }}
             />
           </label>
 
@@ -348,8 +355,11 @@ export default function VisionLab() {
 
             <button
               type="button"
-              disabled={!fileA || loadingSeg}
-              onClick={() => runSegmentation(fileA, method, clickPoint)}
+              disabled={!fileA || loadingSeg || loadingCmp}
+              onClick={() => {
+                runSegmentation();
+                if (cmpResult) runComparison();
+              }}
               className="w-full py-2 ui-ctrl bg-terracotta hover:bg-terracotta-hover disabled:opacity-40 text-white text-xs font-semibold transition-colors"
             >
               {loadingSeg ? "Calcul…" : "Appliquer"}
@@ -424,18 +434,18 @@ export default function VisionLab() {
           <div className="ui-card bg-surface dark:bg-surface-dark border border-kraft-line dark:border-[#443b31] p-5">
             <ScoreRing
               showBreakdown
-              percent={cmpResult.scores.score_percent}
-              colorScore={cmpResult.scores.score_color}
-              shapeScore={cmpResult.scores.score_shape}
-              orbScore={cmpResult.scores.score_orb}
-              orbUsed={cmpResult.scores.orb_used}
+              scores={cmpResult.scores}
+              contextNote="Dans le labo, le lieu et la date prennent des valeurs neutres par défaut."
               inliers={cmpResult.orb.n_inliers}
               distinctAreas={cmpResult.orb.n_distinct_areas}
-              summary={cmpResult.scores.summary}
             />
           </div>
 
           <MatchLines overlay={cmpResult.match_overlay} fallbackImage={cmpResult.match_image} />
+          <p className="text-sm text-ink/75 dark:text-ink-dark/75">
+            Deux exemplaires du même modèle peuvent avoir le même motif. La question de vérification
+            permet de confirmer un détail propre à votre objet.
+          </p>
         </section>
       )}
     </div>

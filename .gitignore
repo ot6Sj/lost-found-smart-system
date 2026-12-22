@@ -8,12 +8,43 @@ __pycache__/
 # Node / frontend
 frontend/node_modules/
 frontend/dist/
+frontend/dist-verify/
 
-# Local runtime DB & generated uploads/debug
-backend/lost_found.db
+# Local configuration, databases and generated images
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.log
+backend/storage/
 backend/uploads/
 backend/debug/
 backend/masks/
 
-# Held-out raw photos if placed locally
+# Private photos and local evaluation runs
 evaluation/heldout_photos/
+evaluation/heldout_results.txt
+evaluation/heldout_results.json
+
+# Local editing files, earlier cuts and production assets
+~$*
+Thumbs.db
+.DS_Store
+/.demo-work/
+/.slides-work/
+/.report-work/
+/.video-work/
+/Lost and Found - Presentation FR*.mp4
+/Presentation/Lost and Found - Soutenance.pptx
+/Presentation/Lost and Found - Fiche orale.pdf
+/Presentation/Ressources/
+/Rapport/*.docx
+/Video - Assets/*
+!/Video - Assets/Apercu.jpg
+!/Video - Assets/ONDE-perdu.png
+!/Video - Assets/ONDE-trouve.jpg

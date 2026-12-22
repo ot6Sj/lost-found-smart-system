@@ -1,0 +1,51 @@
+﻿1
+00:00:00,000 --> 00:00:06,150
+Parmi les objets trouvés sur le campus, je reconnais cette boîte.
+
+2
+00:00:06,150 --> 00:00:14,200
+J’ouvre l’Établi et j’importe une photo de la boîte que je recherche.
+
+3
+00:00:14,200 --> 00:00:19,200
+Le mode automatique repère les bords de la boîte.
+
+4
+00:00:19,200 --> 00:00:25,100
+La découpe retire la table. En vert, on voit la zone retenue.
+
+5
+00:00:25,100 --> 00:00:30,200
+Les points verts marquent les détails des lettres et du dessin.
+
+6
+00:00:30,200 --> 00:00:35,390
+Sur la photo entière, les couleurs de la table influencent l’histogramme.
+
+7
+00:00:35,390 --> 00:00:39,050
+Après découpe, le bleu domine.
+
+8
+00:00:39,050 --> 00:00:44,300
+J’ajoute la seconde image. Le fond et l’angle ont changé.
+
+9
+00:00:44,300 --> 00:00:49,400
+Je lance la comparaison entre ces deux images de démonstration.
+
+10
+00:00:49,400 --> 00:00:53,550
+La forme et les détails se ressemblent beaucoup.
+
+11
+00:00:53,550 --> 00:00:59,100
+Le lieu et la date restent neutres. La similarité atteint 82 %.
+
+12
+00:00:59,100 --> 00:01:04,420
+Le système repère vingt-cinq zones. Je peux examiner chaque lien.
+
+13
+00:01:04,420 --> 00:01:10,000
+Deux boîtes peuvent se ressembler. Je demande donc au propriétaire un détail privé.

@@ -223,10 +223,7 @@ export default function ObjectDetailPage({ dark = false, objectId, onBack }) {
             <div className="lg:col-span-8">
               <ScoreRing
                 showBreakdown
-                percent={activeMatch.score_percent}
-                colorScore={activeMatch.score_color}
-                shapeScore={activeMatch.score_shape}
-                orbScore={activeMatch.score_orb}
+                scores={activeMatch}
                 inliers={activeMatch.score_inliers}
               />
             </div>

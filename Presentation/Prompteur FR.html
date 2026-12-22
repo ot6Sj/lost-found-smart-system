@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lost &amp; Found • Répétition de la démonstration</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f6ef;color:#0b332f;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:#0a302d;color:#fffaf0;display:flex;align-items:center;gap:16px;padding:18px 4%}
+.logo{background:#b4472a;border-radius:6px;font:bold 20px Georgia;padding:8px 9px}
+header strong{font:700 22px Georgia}header small{margin-left:auto;color:#ffbf8d;font-weight:600;letter-spacing:1.2px}
+main{max-width:1580px;margin:0 auto;padding:30px 4%}h1{font:bold clamp(25px,2.3vw,45px) Georgia;margin:0 0 8px}p{margin:6px 0}p.intro{margin:0 0 24px;color:#436059}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:24px;align-items:start}
+video{display:block;aspect-ratio:16/9;width:100%;background:#0a302d;border-radius:10px;box-shadow:0 6px 24px #103e351a}
+.panel{background:white;border-radius:10px;border:1px solid #dcd6ca;overflow:hidden}
+h2{margin:0;font-size:16px;padding:12px 18px;border-bottom:1px solid #dcd6ca}
+#cues{max-height:clamp(380px,65vh,790px);overflow:auto;scrollbar-width:thin;scrollbar-color:#bbb3a2 transparent}
+button{font:inherit;cursor:pointer;background:none;border:none;color:inherit}button:hover{background:#f9f0e4}button:focus-visible{outline:3px solid #ba5334;outline-offset:-3px}
+.jump{width:100%;display:grid;grid-template-columns:54px 1fr;text-align:left;padding:15px 20px;border-bottom:1px solid #ede9e1;font-size:clamp(15px,1.05vw,20px)}
+.jump b{color:#a23e24;font-size:.93em;font-variant-numeric:tabular-nums}.jump.on{background:#f9e6d7;box-shadow:inset 4px 0 #b4472a;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;margin:14px 0 0;flex-wrap:wrap}.row button{border:1px solid #cfcabc;border-radius:6px;background:white;font-size:15px;padding:8px 17px;font-weight:600}
+.row button:first-child{color:white;background:#ac4227;border-color:#ac4227}.row button:hover{filter:brightness(.94)}#time{margin-left:auto;font-variant-numeric:tabular-nums}
+#spoken{background:#0a302d;padding:20px 25px 22px;border-radius:10px;color:#fff9ef;font:clamp(20px,1.8vw,30px)/1.4 Georgia;min-height:4.3em;margin:16px 0}
+.hint{font-size:14px;color:#54665f}
+@media(max-width:940px){.grid{grid-template-columns:1fr}header small{font-size:11px}#cues{max-height:340px}}
+@media print{header{background:white;color:#132f2a;padding:0}.logo,header small,.player,.intro,.hint,h2{display:none}.grid{display:block}main{padding:12px 0}h1{font-size:21px}#cues{max-height:none;overflow:visible}.panel{border:0}.jump,.jump.on{padding:9px 0;font:12pt/1.35 Georgia;box-shadow:none;background:white;break-inside:avoid}}
+</style>
+<header><span class="logo">LF</span><strong>Lost &amp; Found</strong><small>DIAPOSITIVE 10</small></header>
+<main><h1>Répéter la démonstration</h1>
+<p class="intro">Parlez pendant la lecture. Cliquez sur une phrase pour reprendre à cet endroit.</p>
+<div class="grid"><section class="player">
+<video id="demo" controls muted playsinline preload="auto" src="Lost%20and%20Found%20-%20Demo%20FR.mp4"></video>
+<div class="row"><button id="play">Lire</button><button id="back">Reprendre la phrase</button><button id="start">Début</button><button id="print">Imprimer</button><strong id="time">0:00 / 1:10</strong></div>
+<p id="spoken"></p><p class="hint" id="hint">Ce prompteur fonctionne hors ligne. Le micro reste désactivé. Gardez cette page et le MP4 dans le même dossier.</p>
+</section>
+<aside class="panel"><h2>Texte de la voix off</h2><div id="cues"></div></aside>
+</div></main>
+<script>
+const rows=[[0,6.15,"Parmi les objets trouvés sur le campus, je reconnais cette boîte."],[6.15,14.2,"J’ouvre l’Établi et j’importe une photo de la boîte que je recherche."],[14.2,19.2,"Le mode automatique repère les bords de la boîte."],[19.2,25.1,"La découpe retire la table. En vert, on voit la zone retenue."],[25.1,30.2,"Les points verts marquent les détails des lettres et du dessin."],[30.2,35.39,"Sur la photo entière, les couleurs de la table influencent l’histogramme."],[35.39,39.05,"Après découpe, le bleu domine."],[39.05,44.3,"J’ajoute la seconde image. Le fond et l’angle ont changé."],[44.3,49.4,"Je lance la comparaison entre ces deux images de démonstration."],[49.4,53.55,"La forme et les détails se ressemblent beaucoup."],[53.55,59.1,"Le lieu et la date restent neutres. La similarité atteint 82 %."],[59.1,64.42,"Le système repère vingt-cinq zones. Je peux examiner chaque lien."],[64.42,70,"Deux boîtes peuvent se ressembler. Je demande donc au propriétaire un détail privé."]]
+const by=id=>document.getElementById(id),player=by('demo'),cues=by('cues')
+const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+let current=-1
+const buttons=rows.map(([at,to,txt])=>{
+ const a=document.createElement('button'),b=document.createElement('b'),p=document.createElement('span')
+ a.className='jump';b.textContent=stamp(at);p.textContent=txt;a.append(b,p);cues.append(a)
+ a.onclick=()=>{player.currentTime=at;update()}
+ return a
+})
+function update(){
+ const n=Math.max(0,rows.findLastIndex(r=>r[0]<=player.currentTime+.001))
+ by('play').textContent=player.ended?'Relire':player.paused?'Lire':'Pause'
+ by('time').textContent=stamp(player.currentTime)+' / 1:10'
+ if(n===current)return
+ current=n
+ buttons.forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-current',String(i===n))})
+ by('spoken').textContent=rows[n][2]
+ const item=buttons[n]
+ cues.scrollTo({top:item.offsetTop-buttons[0].offsetTop-(cues.clientHeight-item.offsetHeight)/2,behavior:'smooth'})
+}
+function playpause(){if(player.paused)player.play().catch(error=>by('hint').textContent='Ouvrez la page dans le dossier qui contient le fichier Lost and Found - Demo FR.mp4.');else player.pause()}
+by('play').onclick=playpause;by('print').onclick=()=>window.print()
+by('start').onclick=()=>{player.pause();player.currentTime=0;update()}
+by('back').onclick=()=>{player.currentTime=rows[current][0];update()}
+for(const ev of ['timeupdate','seeking','play','pause','ended','loadedmetadata'])player.addEventListener(ev,update)
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();playpause()}})
+player.addEventListener('error',()=>by('hint').textContent='Placez le fichier Lost and Found - Demo FR.mp4 dans le même dossier que cette page.')
+update()
+</script></html>
