@@ -44,7 +44,10 @@ export async function analyzeImagePreview(formData) {
 }
 
 export async function searchByPhoto(formData) {
-  const res = await fetch(`${API_BASE}/search`, { method: "POST", body: formData });
+  const auto = !formData.get("category_slug");
+  const path = auto ? "/search/auto" : "/search";
+  const res = await fetch(API_BASE + path, { method: "POST", body: formData });
+  if (auto && res.status === 404) return { results: [], reason: "unavailable" };
   return handleResponse(res);
 }
 

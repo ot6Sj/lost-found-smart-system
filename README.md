@@ -24,7 +24,19 @@ Le score visuel atteint **90,27 %**. Il compte pour 80 % du résultat final. Le 
 
 Deux exemplaires du même emballage peuvent présenter exactement le même motif. Le score aide à choisir les annonces à vérifier. Il ne prouve pas la propriété de l’objet.
 
-## Démarrage local
+## Démonstration sur un autre PC
+
+**Sous Windows 64 bits**, lancez `START-DEMO.cmd` à la racine du projet. À partir des sources, la première exécution demande Python 3.12 x64, Node.js, npm et une connexion Internet. Le script `SETUP-DEMO.cmd` installe les dépendances, vérifie les poids de [CLIP ViT-B/32](https://huggingface.co/Xenova/clip-vit-base-patch32) et compile l’interface. Après cette installation, le serveur peut fonctionner hors ligne sur [127.0.0.1:8765](http://127.0.0.1:8765).
+
+**Avec le ZIP privé**, extrayez tout le contenu sur le disque local avant d’ouvrir `START-DEMO.cmd`. L’archive Windows x64 inclut son propre interpréteur, les poids et les deux séries de photos. Les fichiers `Photos/Found` alimentent la galerie locale. Utilisez `Photos/Search` pour lancer les recherches. Le [guide de démonstration](DEMO.txt) propose un exemple avec les deux montres.
+
+### Recherche par catégorie
+
+Dans **Find mine**, le mode **Auto-detect** utilise CLIP localement pour identifier la catégorie. Si plusieurs catégories sont proches, il compare aussi la photo aux images de la galerie. Si le résultat reste ambigu, choisissez une catégorie. Une recherche manuelle utilise directement la catégorie sélectionnée.
+
+Seules les annonces de cette catégorie sont ensuite classées par OpenCV. Le curseur agit sur la similarité au sein de la catégorie. Le pourcentage affiché reste celui de la comparaison OpenCV. Le filtrage CLIP est une fonctionnalité de la recherche v2, distincte du protocole gelé. Les photos locales de démonstration ne mesurent pas les performances sur un jeu indépendant.
+
+## Démarrage local en développement
 
 Utilisez deux terminaux PowerShell à la racine du dépôt. La configuration testée utilise **Python 3.12 64 bits**, Node.js et npm.
 
@@ -37,13 +49,14 @@ if (-not (Test-Path .\backend\.venv)) {
     py -3.12 -m venv .\backend\.venv
 }
 .\backend\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+.\backend\.venv\Scripts\python.exe backend\install_clip.py
 ```
 
 **Lancement de l’API** — À chaque démarrage, depuis la racine du dépôt, utilisez directement le Python de l’environnement existant.
 
 ```powershell
 Set-Location backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m uvicorn search_v2:app --reload --port 8000
 ```
 
 Si l’import de `ArgsKwargs` échoue, vérifiez la version avec `.\.venv\Scripts\python.exe --version` depuis `backend`. Un fichier `_pydantic_core.cp312-win_amd64.pyd` nécessite Python 3.12. Pour changer de version, arrêtez l’API et créez un environnement séparé afin de ne pas mélanger les extensions compilées.

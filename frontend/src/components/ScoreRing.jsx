@@ -3,6 +3,26 @@ import { HelpCircle } from "lucide-react";
 
 const percentage = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 2 });
 
+// Saved matches only provide a label code. Live comparisons also provide label_fr.
+const presentation = {
+  strong: {
+    headline: "Ressemble beaucoup au vôtre",
+    stamp: "Piste forte",
+    cls: "text-forest border-forest",
+  },
+  medium: {
+    headline: "Pourrait correspondre",
+    stamp: "À vérifier",
+    cls: "text-terracotta border-terracotta",
+  },
+  weak: {
+    headline: "Quelques ressemblances",
+    stamp: "Possible",
+    cls: "text-mustard border-mustard",
+  },
+  hidden: { headline: "Faible ressemblance" },
+};
+
 /**
  * Sentence-first resemblance note (French).
  * Percentage stays available in small print with "ressemblance visuelle, pas une certitude".
@@ -34,19 +54,7 @@ export default function ScoreRing({
     components.push({ label: "CNN", val: scores.score_cnn, weight: weights.cnn });
   }
 
-  const headline =
-    value >= 75
-      ? "Ressemble beaucoup au vôtre"
-      : value >= 55
-      ? "Pourrait correspondre"
-      : "À vérifier";
-
-  const stamp =
-    value >= 75
-      ? { text: "Piste forte", cls: "text-forest border-forest" }
-      : value >= 55
-      ? { text: "À vérifier", cls: "text-terracotta border-terracotta" }
-      : { text: "Possible", cls: "text-mustard border-mustard" };
+  const display = presentation[scores.label];
 
   const notes = [];
   if (colorScore !== undefined && colorScore !== null) {
@@ -74,7 +82,7 @@ export default function ScoreRing({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h3 className="font-display text-xl font-bold text-ink dark:text-ink-dark leading-snug">
-            {headline}
+            {display?.headline ?? "Similarité visuelle"}
           </h3>
           {notes.length > 0 ? (
             <p className="text-sm text-ink/75 dark:text-ink-dark/75">
@@ -84,7 +92,9 @@ export default function ScoreRing({
             <p className="text-sm text-ink/75 dark:text-ink-dark/75">{summary}</p>
           ) : null}
         </div>
-        <span className={`rubber-stamp ${stamp.cls}`}>{stamp.text}</span>
+        {display?.stamp && (
+          <span className={`rubber-stamp ${display.cls}`}>{scores.label_fr ?? display.stamp}</span>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-ink/60 dark:text-ink-dark/60">

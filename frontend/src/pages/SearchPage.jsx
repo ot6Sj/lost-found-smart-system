@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { Search, Upload, Bell, AlertTriangle } from "lucide-react";
+import { Search, Upload, AlertTriangle } from "lucide-react";
 import { fetchMeta, searchByPhoto } from "../api/client";
 import PaletteBar from "../components/PaletteBar";
 import ScoreRing from "../components/ScoreRing";
 import EmptyShelf from "../components/EmptyShelf";
+import { METHODS } from "../segmentationMethods";
 
 const TILTS = ["-0.6deg", "0.5deg", "-0.4deg", "0.7deg"];
+const EMPTY_STATES = {
+  uncertain: ["What kind of item is this?", "Choose a category next to your photo and search again, or try a closer photo."],
+  unavailable: ["Choose a category to continue", "Automatic detection is unavailable. You can still search within a category."],
+  empty: ["No open listings here", "Try a different listing type."],
+  absent: ["No listings in this category", "If the item was misidentified, choose its category manually."],
+};
 
 export default function SearchPage({ onOpenObject }) {
   const [meta, setMeta] = useState({ categories: [] });
@@ -13,15 +20,24 @@ export default function SearchPage({ onOpenObject }) {
   const [fileUrl, setFileUrl] = useState("");
   const [type, setType] = useState("found");
   const [categorySlug, setCategorySlug] = useState("");
+  const [method, setMethod] = useState("AUTO");
   const [minScore, setMinScore] = useState(40);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
-  const [notifySaved, setNotifySaved] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetchMeta().then(setMeta).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (fileUrl) return () => URL.revokeObjectURL(fileUrl);
+  }, [fileUrl]);
+
+  function resetResults() {
+    setData(null);
+    setError("");
+  }
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -30,14 +46,14 @@ export default function SearchPage({ onOpenObject }) {
       return;
     }
     setError("");
-    setNotifySaved(false);
+    setData(null);
     setLoading(true);
     try {
       const fd = new FormData();
       fd.append("file", file);
       if (type) fd.append("type", type);
       if (categorySlug) fd.append("category_slug", categorySlug);
-      fd.append("method", "AUTO");
+      fd.append("method", method);
       const res = await searchByPhoto(fd);
       setData(res);
     } catch (err) {
@@ -47,7 +63,16 @@ export default function SearchPage({ onOpenObject }) {
     }
   }
 
-  const filtered = (data?.results || []).filter((r) => r.scores.score_percent >= minScore);
+  const category = categorySlug
+    ? meta.categories.find((c) => c.slug === categorySlug)
+    : data?.detected_category;
+  // Only the selected or detected category can ever reach the cards or the slider.
+  const related = category
+    ? (data?.results || []).filter((r) => r.object.category_slug === category.slug)
+    : [];
+  const filtered = related.filter((r) => r.scores.score_percent >= minScore);
+  const belowThreshold = related.length - filtered.length;
+  const emptyState = EMPTY_STATES[data?.reason];
 
   return (
     <div className="space-y-6">
@@ -57,7 +82,7 @@ export default function SearchPage({ onOpenObject }) {
           These might be yours
         </h1>
         <p className="text-sm text-ink/70 dark:text-ink-dark/70 mt-0.5">
-          Your photo sits on the left. Possible matches are laid out as Polaroids on the right — you decide.
+          We identify the item in your photo and compare it only with listings in the same category.
         </p>
       </div>
 
@@ -82,11 +107,13 @@ export default function SearchPage({ onOpenObject }) {
             </span>
             <input
               type="file"
+              disabled={loading}
               accept="image/*"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) {
+                  resetResults();
                   setFile(f);
                   setFileUrl(URL.createObjectURL(f));
                 }
@@ -96,8 +123,10 @@ export default function SearchPage({ onOpenObject }) {
 
           <div className="grid grid-cols-2 gap-2">
             <select
+              aria-label="Listing type"
+              disabled={loading}
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={(e) => { resetResults(); setType(e.target.value); }}
               className="border border-kraft-line dark:border-[#443b31] ui-ctrl px-2.5 py-2 text-xs bg-paper dark:bg-paper-dark text-ink dark:text-ink-dark"
             >
               <option value="found">Look in: Found</option>
@@ -106,11 +135,13 @@ export default function SearchPage({ onOpenObject }) {
             </select>
 
             <select
+              aria-label="Category"
+              disabled={loading}
               value={categorySlug}
-              onChange={(e) => setCategorySlug(e.target.value)}
+              onChange={(e) => { resetResults(); setCategorySlug(e.target.value); }}
               className="border border-kraft-line dark:border-[#443b31] ui-ctrl px-2.5 py-2 text-xs bg-paper dark:bg-paper-dark text-ink dark:text-ink-dark"
             >
-              <option value="">All categories</option>
+              <option value="">Auto-detect</option>
               {meta.categories.map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.name}
@@ -119,13 +150,26 @@ export default function SearchPage({ onOpenObject }) {
             </select>
           </div>
 
+          <label className="flex items-center justify-between gap-2 text-xs font-medium">
+            Photo segmentation
+            <select
+              disabled={loading}
+              value={method}
+              onChange={(e) => { resetResults(); setMethod(e.target.value); }}
+              className="border border-kraft-line dark:border-[#443b31] ui-ctrl px-2.5 py-2 bg-paper dark:bg-paper-dark"
+            >
+              {METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
-              <span className="text-ink/70 dark:text-ink-dark/70 font-medium">Show items above</span>
+              <span className="text-ink/70 dark:text-ink-dark/70 font-medium">Minimum similarity</span>
               <span className="font-mono font-semibold text-terracotta">{minScore}%</span>
             </div>
             <input
               type="range"
+              aria-label="Minimum similarity"
               min={0}
               max={95}
               step={5}
@@ -133,6 +177,15 @@ export default function SearchPage({ onOpenObject }) {
               onChange={(e) => setMinScore(Number(e.target.value))}
               className="w-full accent-[#B4472A]"
             />
+            {!loading && belowThreshold > 0 && (
+              <button
+                type="button"
+                className="text-xs font-medium text-terracotta hover:underline"
+                onClick={() => setMinScore(0)}
+              >
+                Show {belowThreshold} more {belowThreshold === 1 ? "item" : "items"} below {minScore}%
+              </button>
+            )}
           </div>
 
           <button
@@ -141,7 +194,7 @@ export default function SearchPage({ onOpenObject }) {
             className="w-full inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-hover disabled:opacity-40 text-white text-sm font-semibold py-2.5 ui-ctrl transition-colors"
           >
             <Search className="w-4 h-4" />
-            {loading ? "Looking through the board…" : "Look for similar items"}
+            {loading ? (categorySlug ? "Searching…" : "Identifying your item…") : "Look for similar items"}
           </button>
 
           {data?.query_palette && (
@@ -161,6 +214,13 @@ export default function SearchPage({ onOpenObject }) {
 
         {/* Right Polaroid Table */}
         <div className="lg:col-span-8 space-y-4">
+          {data && category && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-ink/80 dark:text-ink-dark/80">
+              <span>{categorySlug ? "Selected category" : "Detected category"}</span>
+              <strong className="rounded px-2 py-1 bg-forest-soft dark:bg-forest/20 text-forest dark:text-ink-dark">{category.name}</strong>
+              <span>· {filtered.length} {filtered.length === 1 ? "result" : "results"}</span>
+            </div>
+          )}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {[1, 2].map((k) => (
@@ -175,23 +235,15 @@ export default function SearchPage({ onOpenObject }) {
             <div className="ui-card bg-kraft/40 dark:bg-kraft-dark/40 border border-kraft-line dark:border-[#443b31]">
               <EmptyShelf
                 title="Put a photo on the table to start."
-                body="We'll lay out the closest matches here like Polaroids so you can compare them yourself."
+                body="Choose a photo. Automatic detection runs locally. You can also choose the category yourself."
               />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="ui-card bg-kraft/40 dark:bg-kraft-dark/40 border border-kraft-line dark:border-[#443b31] pb-6 text-center">
+            <div className="ui-card bg-kraft/40 dark:bg-kraft-dark/40 border border-kraft-line dark:border-[#443b31] text-center">
               <EmptyShelf
-                title={`Nothing above ${minScore}% right now.`}
-                body="Try lowering the slider on the left, or leave your note and we'll let you know if something turns up."
+                title={emptyState?.[0] ?? (belowThreshold ? `No matches at ${minScore}% or higher` : "No listings in this category")}
+                body={emptyState?.[1] ?? (belowThreshold ? "Lower the minimum similarity to see other items in this category." : "Check the category and listing type, or try again later.")}
               />
-              <button
-                type="button"
-                onClick={() => setNotifySaved(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 ui-ctrl bg-terracotta hover:bg-terracotta-hover text-white text-xs font-semibold"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                {notifySaved ? "We'll notify you if one appears" : "Notify me"}
-              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -210,7 +262,7 @@ export default function SearchPage({ onOpenObject }) {
                         <img
                           src={r.object.image_url}
                           alt={r.object.title}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                         />
                       )}
                     </div>

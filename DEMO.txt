@@ -1,0 +1,39 @@
+LOST & FOUND SMART SYSTEM
+Guide de démonstration sous Windows 64 bits
+
+Version portable privée
+
+1. Copiez le ZIP sur le PC et utilisez « Extraire tout » dans un dossier
+   local où vous pouvez écrire. Ouvrez le dossier Lost-Found.
+2. Double-cliquez sur START-DEMO.cmd. La création de la galerie prend
+   quelques secondes au premier démarrage. Gardez la fenêtre ouverte.
+3. Si le navigateur ne s'ouvre pas, allez sur http://127.0.0.1:8765
+4. Cliquez sur Find mine et chargez Photos\Search\watch2.jpeg.
+   Laissez Found, Auto-detect, Auto et le seuil de 40 %. Lancez la recherche.
+   Seules les deux montres apparaissent. Les 12 points alignés distinguent
+   la première montre. Le score mesure la ressemblance visuelle.
+5. Essayez ensuite wallet2.jpeg. Si une annonce reste sous le seuil,
+   abaissez la similarité minimale. Pour les clés, essayez 20 %.
+   Pour le carnet, chargez 2.jpeg puis essayez Canny.
+6. Pour arrêter le serveur, revenez à la fenêtre de commande et appuyez
+   sur Ctrl+C. Sur un PC prêté, retirez le dossier et le ZIP après la démo.
+
+Le ZIP privé contient les photos, le modèle CLIP, Python et l'interface.
+Il ne nécessite aucune installation ni connexion à Internet. Ne publiez
+pas ce ZIP. Les photos de Photos\Found servent à créer les annonces.
+Photos\Search contient une seconde vue indépendante de chaque annonce.
+
+Version issue du code source
+
+Installez Python 3.12 x64 et Node.js avec npm. Le premier lancement de
+START-DEMO.cmd appelle SETUP-DEMO.cmd pour télécharger les dépendances
+et le modèle. La galerie privée ne fait pas partie du dépôt.
+
+Le modèle CLIP sélectionne une catégorie avant la comparaison OpenCV.
+En cas d'incertitude, choisissez la catégorie dans le menu Auto-detect.
+Les photos restent sur le PC. Ces exemples ne constituent pas le test
+indépendant du protocole de recherche.
+
+Modèle OpenAI CLIP ViT-B/32 converti au format ONNX par Xenova
+https://huggingface.co/Xenova/clip-vit-base-patch32
+https://github.com/openai/CLIP

@@ -127,7 +127,7 @@ export default function EvidenceViewer({
         {onImageClick && sources[mode] && (
           <span className="inline-flex items-center gap-1 text-[11px] font-medium absolute top-2.5 left-3.5 text-ink/80 dark:text-ink-dark/80 bg-surface/90 dark:bg-surface-dark/90 px-2.5 py-1 ui-ctrl border border-kraft-line/70 dark:border-[#443b31] pointer-events-none">
             <Crosshair className="w-3 h-3 text-terracotta" />
-            Touchez l&apos;objet pour le verrouiller
+            Touchez l’objet pour ajuster l’aperçu
           </span>
         )}
 

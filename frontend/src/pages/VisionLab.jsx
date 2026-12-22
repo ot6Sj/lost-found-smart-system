@@ -7,14 +7,7 @@ import ScoreRing from "../components/ScoreRing";
 import MatchLines from "../components/MatchLines";
 import PaletteBar from "../components/PaletteBar";
 
-const METHODS = [
-  { id: "AUTO", label: "Auto" },
-  { id: "OTSU", label: "Otsu" },
-  { id: "KMEANS", label: "K-means" },
-  { id: "CANNY", label: "Canny" },
-  { id: "GRABCUT", label: "GrabCut" },
-  { id: "WATERSHED", label: "Watershed" },
-];
+import { METHODS } from "../segmentationMethods";
 
 /**
  * L'Établi (Vision Lab) — page de démonstration pour l'enseignante.
@@ -38,8 +31,10 @@ export default function VisionLab() {
   const [loadingSeg, setLoadingSeg] = useState(false);
   const [loadingCmp, setLoadingCmp] = useState(false);
   const [error, setError] = useState("");
+  const busy = loadingSeg || loadingCmp;
+  const methodLabel = METHODS.find((m) => m.id === method).label;
 
-  async function runSegmentation(selectedFile = fileA, nextMethod = method, nextClick = clickPoint) {
+  async function runSegmentation(selectedFile, nextMethod, nextClick, balance = whiteBalance) {
     if (!selectedFile) return;
     setError("");
     setLoadingSeg(true);
@@ -49,7 +44,7 @@ export default function VisionLab() {
       fd.append("method", nextMethod);
       fd.append("blur_ksize", String(blurKsize));
       fd.append("morph_kernel", String(morphKernel));
-      fd.append("white_balance", String(whiteBalance));
+      fd.append("white_balance", String(balance));
       if (manualOtsu > 0) fd.append("otsu_threshold", String(manualOtsu));
       if (gtBbox.trim()) fd.append("gt_bbox", gtBbox.trim());
       if (nextClick) {
@@ -59,32 +54,45 @@ export default function VisionLab() {
       const data = await labSegment(fd);
       setSegResult(data);
     } catch (err) {
+      setSegResult(null);
       setError(err.message);
     } finally {
       setLoadingSeg(false);
     }
   }
 
-  async function runComparison() {
+  async function runComparison(nextMethod, balance) {
     if (!fileA || !fileB) {
       setError("Déposez deux photos (Photo A et Photo B) pour les épingler côte à côte.");
       return;
     }
     setError("");
+    setCmpResult(null);
     setLoadingCmp(true);
     try {
       const fd = new FormData();
       fd.append("file_a", fileA);
       fd.append("file_b", fileB);
-      fd.append("method", method);
-      fd.append("white_balance", String(whiteBalance));
+      fd.append("method", nextMethod);
+      fd.append("white_balance", String(balance));
       const data = await labCompare(fd);
       setCmpResult(data);
     } catch (err) {
-      setCmpResult(null);
       setError(err.message);
     } finally {
       setLoadingCmp(false);
+    }
+  }
+
+  // The comparison endpoint shares only the method and white balance with the preview.
+  function updateAnalysis(nextMethod, nextClick, balance = whiteBalance) {
+    if (busy) return;
+    setMethod(nextMethod);
+    setClickPoint(nextClick);
+    setWhiteBalance(balance);
+    runSegmentation(fileA, nextMethod, nextClick, balance);
+    if (cmpResult && (nextMethod !== method || balance !== whiteBalance)) {
+      runComparison(nextMethod, balance);
     }
   }
 
@@ -111,7 +119,7 @@ export default function VisionLab() {
             <span className="truncate max-w-[140px]">{fileA ? fileA.name : "Photo A"}</span>
             <input
               type="file"
-                disabled={loadingCmp}
+              disabled={busy}
               accept="image/*"
               className="hidden"
               onChange={(e) => {
@@ -131,7 +139,7 @@ export default function VisionLab() {
             <span className="truncate max-w-[140px]">{fileB ? fileB.name : "Photo B (comparer)"}</span>
             <input
               type="file"
-                disabled={loadingCmp}
+              disabled={loadingCmp}
               accept="image/*"
               className="hidden"
               onChange={(e) => {
@@ -143,8 +151,8 @@ export default function VisionLab() {
 
           <button
             type="button"
-            onClick={runComparison}
-            disabled={!fileA || !fileB || loadingCmp}
+            onClick={() => runComparison(method, whiteBalance)}
+            disabled={!fileA || !fileB || busy}
             className="px-4 py-2 ui-ctrl bg-terracotta hover:bg-terracotta-hover disabled:opacity-40 text-white text-xs font-semibold transition-colors"
           >
             {loadingCmp ? "Appariement…" : "Comparer A ↔ B"}
@@ -183,10 +191,8 @@ export default function VisionLab() {
                   type="button"
                   role="radio"
                   aria-checked={method === m.id}
-                  onClick={() => {
-                    setMethod(m.id);
-                    if (fileA) runSegmentation(fileA, m.id, clickPoint);
-                  }}
+                  disabled={busy}
+                  onClick={() => updateAnalysis(m.id, null)}
                   className={`px-3 py-1.5 ui-ctrl text-xs font-medium transition-colors ${
                     method === m.id
                       ? "bg-terracotta text-white"
@@ -202,10 +208,8 @@ export default function VisionLab() {
               {clickPoint && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setClickPoint(null);
-                    if (fileA) runSegmentation(fileA, method, null);
-                  }}
+                  disabled={busy}
+                  onClick={() => updateAnalysis(method, null)}
                   className="px-2.5 py-1 ui-ctrl border border-kraft-line dark:border-[#443b31] text-xs font-medium text-terracotta hover:bg-kraft/30"
                 >
                   Effacer le clic ({clickPoint.x}, {clickPoint.y})
@@ -237,12 +241,7 @@ export default function VisionLab() {
                 summary={`Objet localisé par ${segResult.method}`}
                 imageSize={segResult.image_size}
                 clickPoint={clickPoint}
-                onImageClick={(x, y) => {
-                  const pt = { x, y };
-                  setClickPoint(pt);
-                  setMethod("AUTO");
-                  runSegmentation(fileA, "AUTO", pt);
-                }}
+                onImageClick={method === "AUTO" ? (x, y) => updateAnalysis(method, { x, y }) : null}
               />
 
               {segResult.candidates?.ranking?.length > 0 && (
@@ -283,6 +282,21 @@ export default function VisionLab() {
             <h2 className="font-display text-sm font-bold text-ink dark:text-ink-dark">
               Réglages
             </h2>
+
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={whiteBalance}
+                disabled={busy}
+                onChange={(e) => updateAnalysis(method, clickPoint, e.target.checked)}
+                className="accent-[#B4472A]"
+              />
+              Balance des blancs (gray-world)
+            </label>
+
+            <p className="border-t border-kraft-line/70 dark:border-[#443b31] pt-3 text-xs text-ink/75 dark:text-ink-dark/75">
+              Le clic en mode Auto et les réglages ci-dessous modifient uniquement l’aperçu de la photo A.
+            </p>
 
             <div className="space-y-1">
               <div className="flex justify-between text-xs">
@@ -343,26 +357,13 @@ export default function VisionLab() {
               />
             </div>
 
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={whiteBalance}
-                onChange={(e) => setWhiteBalance(e.target.checked)}
-                className="accent-[#B4472A]"
-              />
-              Balance des blancs (gray-world)
-            </label>
-
             <button
               type="button"
-              disabled={!fileA || loadingSeg || loadingCmp}
-              onClick={() => {
-                runSegmentation();
-                if (cmpResult) runComparison();
-              }}
+              disabled={!fileA || busy}
+              onClick={() => runSegmentation(fileA, method, clickPoint)}
               className="w-full py-2 ui-ctrl bg-terracotta hover:bg-terracotta-hover disabled:opacity-40 text-white text-xs font-semibold transition-colors"
             >
-              {loadingSeg ? "Calcul…" : "Appliquer"}
+              {loadingSeg ? "Calcul…" : "Appliquer à l’aperçu"}
             </button>
           </div>
 
@@ -429,9 +430,17 @@ export default function VisionLab() {
       </div>
 
       {/* Tableau d'indices (Detective Corkboard) */}
+      {loadingCmp && (
+        <p role="status" className="text-sm text-ink/75 dark:text-ink-dark/75">
+          Comparaison avec {methodLabel} en cours…
+        </p>
+      )}
       {cmpResult && (
-        <section className="space-y-4">
+        <section aria-label="Comparaison des photos" className="space-y-4">
           <div className="ui-card bg-surface dark:bg-surface-dark border border-kraft-line dark:border-[#443b31] p-5">
+            <p className="mb-2 text-xs text-ink/70 dark:text-ink-dark/70">
+              Comparaison A ↔ B · {methodLabel} · Balance des blancs {whiteBalance ? "activée" : "désactivée"}
+            </p>
             <ScoreRing
               showBreakdown
               scores={cmpResult.scores}
@@ -439,6 +448,12 @@ export default function VisionLab() {
               inliers={cmpResult.orb.n_inliers}
               distinctAreas={cmpResult.orb.n_distinct_areas}
             />
+            {cmpResult.orb.n_distinct_areas === 0 && (
+              <p className="mt-3 text-xs text-ink/80 dark:text-ink-dark/80">
+                Vérifiez la photo A dans « Découpe papier ». Si la découpe inclut le fond ou exclut une
+                partie de l’objet, changez de méthode pour relancer la comparaison.
+              </p>
+            )}
           </div>
 
           <MatchLines overlay={cmpResult.match_overlay} fallbackImage={cmpResult.match_image} />
