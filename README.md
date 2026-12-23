@@ -28,6 +28,8 @@ Deux exemplaires du même emballage peuvent présenter exactement le même motif
 
 **Sous Windows 64 bits**, lancez `START-DEMO.cmd` à la racine du projet. À partir des sources, la première exécution demande Python 3.12 x64, Node.js, npm et une connexion Internet. Le script `SETUP-DEMO.cmd` installe les dépendances, vérifie les poids de [CLIP ViT-B/32](https://huggingface.co/Xenova/clip-vit-base-patch32) et compile l’interface. Après cette installation, le serveur peut fonctionner hors ligne sur [127.0.0.1:8765](http://127.0.0.1:8765).
 
+Le dépôt contient 26 photos d'exemple. Au démarrage, le script importe automatiquement les 13 images de [Photos/Found](Photos/Found) pour créer les annonces. Dans **Find mine**, chargez une autre vue depuis [Photos/Search](Photos/Search), par exemple [watch2.jpeg](Photos/Search/watch2.jpeg), puis lancez la recherche en mode **Auto-detect**.
+
 **Avec le ZIP privé**, extrayez tout le contenu sur le disque local avant d’ouvrir `START-DEMO.cmd`. L’archive Windows x64 inclut son propre interpréteur, les poids et les deux séries de photos. Les fichiers `Photos/Found` alimentent la galerie locale. Utilisez `Photos/Search` pour lancer les recherches. Le [guide de démonstration](DEMO.txt) propose un exemple avec les deux montres.
 
 ### Recherche par catégorie
@@ -56,6 +58,7 @@ if (-not (Test-Path .\backend\.venv)) {
 
 ```powershell
 Set-Location backend
+.\.venv\Scripts\python.exe seed_demo.py
 .\.venv\Scripts\python.exe -m uvicorn search_v2:app --reload --port 8000
 ```
 
@@ -97,7 +100,7 @@ npm --prefix frontend run build
 
 Le [jeu d’exemple](evaluation/dataset) contient 12 images synthétiques de deux objets. Il permet de vérifier le fonctionnement des scripts. La paire ONDE sert uniquement à la démonstration.
 
-Les 24 photos de calibration et les photos du test indépendant restent hors du dépôt. Le script de calibration accepte un dossier local via `--photos-dir`. Le [protocole préenregistré](FROZEN.md) définit les mesures du test indépendant. Avant toute évaluation, [eval_heldout.py](evaluation/eval_heldout.py) vérifie que `backend/vision` et `backend/app` correspondent au tag [frozen-heldout-v1](https://github.com/ot6Sj/lost-found-smart-system/tree/frozen-heldout-v1).
+Le dossier `Photos/` contient les 24 photos de calibration et une paire supplémentaire (carnet), utilisées pour la démonstration. Le script de calibration accepte un dossier local via `--photos-dir`. Les photos du test indépendant restent hors du dépôt. Le [protocole préenregistré](FROZEN.md) définit les mesures du test indépendant. Avant toute évaluation, [eval_heldout.py](evaluation/eval_heldout.py) vérifie que `backend/vision` et `backend/app` correspondent au tag [frozen-heldout-v1](https://github.com/ot6Sj/lost-found-smart-system/tree/frozen-heldout-v1).
 
 ## Supports de soutenance
 

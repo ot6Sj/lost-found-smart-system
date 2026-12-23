@@ -113,6 +113,7 @@ def seed(photos: Path) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos-dir", type=Path, default=Path.home() / "Pictures" / "test")
+    parser.add_argument("--photos-dir", type=Path,
+                        default=Path(__file__).resolve().parents[1] / "Photos/Found")
     count = seed(parser.parse_args().photos_dir)
     print(f"Found board: {count} added, {len(LISTINGS) - count} already present.")

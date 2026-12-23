@@ -73,10 +73,12 @@ def application(photos):
              DEST / "Licenses" / f"{font}.txt")
     for name in ("START-DEMO.cmd", "DEMO.txt"):
         copy(ROOT / name, DEST / name)
+    found = photos / "Found" if (photos / "Found").is_dir() else photos
+    search = photos / "Search" if (photos / "Search").is_dir() else photos
     for reference, *_ in LISTINGS:
         query = reference.replace("1.jpeg", "2.jpeg").replace("keys2.jpeg", "keyss2.jpeg")
-        copy(photos / reference, DEST / "Photos/Found" / reference)
-        copy(photos / query, DEST / "Photos/Search" / query)
+        copy(found / reference, DEST / "Photos/Found" / reference)
+        copy(search / query, DEST / "Photos/Search" / query)
     print("Demo files and photo pairs copied.", flush=True)
 
 
@@ -96,7 +98,7 @@ def archive():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos-dir", type=Path, default=Path.home() / "Pictures" / "test")
+    parser.add_argument("--photos-dir", type=Path, default=ROOT / "Photos")
     parser.add_argument("--step", choices=("runtime", "app", "zip", "all"), default="all")
     args = parser.parse_args()
     if args.step in ("runtime", "all"):

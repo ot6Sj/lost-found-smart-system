@@ -27,7 +27,9 @@ Version issue du code source
 
 Installez Python 3.12 x64 et Node.js avec npm. Le premier lancement de
 START-DEMO.cmd appelle SETUP-DEMO.cmd pour télécharger les dépendances
-et le modèle. La galerie privée ne fait pas partie du dépôt.
+et le modèle. Le dossier Photos fourni dans le dépôt contient les
+13 images des annonces et 13 autres vues pour tester la recherche.
+Le lanceur crée automatiquement les 13 annonces au premier démarrage.
 
 Le modèle CLIP sélectionne une catégorie avant la comparaison OpenCV.
 En cas d'incertitude, choisissez la catégorie dans le menu Auto-detect.
